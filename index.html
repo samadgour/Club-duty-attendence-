@@ -80,8 +80,10 @@ dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:1
 #sm{padding:14px;color:#fff;background:#12242b;text-align:center;font-weight:700}#scan button{margin:10px 14px 16px;background:#e0a526;color:#12242b}
 #scan #sh{flex:1;min-height:0;display:none;background:#000;overflow:hidden}
 #tmr{padding:10px 14px;background:#0e5a4a;color:#fff;text-align:center;font-size:14px;font-weight:700}
-#np{padding:12px 14px;background:#12242b;color:#fff;display:grid;gap:8px}#np[hidden]{display:none}#npt{font-size:14px}
-#np .row2{display:flex;gap:8px}#np .row2 button{margin:0;flex:1}#np .row2 .ghost{background:transparent;color:#fff;border:1px solid #4a6670}
+#pv{padding:12px 14px;background:#12242b;color:#fff;display:grid;gap:10px}#pv[hidden]{display:none}
+.pvr{display:flex;gap:12px;align-items:center}#pvi{width:104px;height:104px;border-radius:12px;object-fit:cover;background:#244;flex:none}#pvn{font-size:19px}#pvd{font-size:14px;opacity:.8}
+#pv .row2{display:flex;gap:8px}#pv .row2 button{margin:0;flex:1}#pv .row2 .ghost{background:transparent;color:#fff;border:1px solid #4a6670}
+
 </style>
 </head>
 <body>
@@ -130,27 +132,32 @@ function grp(list){var o=[];CLS.concat([OTH]).forEach(function(c){var l=list.fil
 function flt(c){var h='<div class="filters"><button class="fp'+(S.fl?'':' on')+'" data-a="flt" data-c="">All</button>';CLS.concat([OTH]).forEach(function(x){if(c.members.some(function(m){return(m[2]||"")===x[0]}))h+='<button class="fp'+(S.fl===x[0]?' on':'')+'" data-a="flt" data-c="'+x[0]+'">'+x[2]+'</button>'});return h+'</div>'}
 var SC={st:null,tm:null,seen:{}};
 function sm(t){var e=document.getElementById("sm");if(e)e.textContent=t}
-var SCF=["qr_code","code_128","code_39","code_93","ean_13","ean_8","itf","codabar","upc_a","upc_e"];
+var SCF=["qr_code"];
 function tickT(){var e=document.getElementById("tmr");if(!e||!S.cur)return;var l=S.cur.start+600000-Date.now();e.textContent=l>0?"First 10 minutes: "+Math.floor(l/60000)+":"+String(Math.floor(l%60000/1000)).padStart(2,"0")+" left":"10 minutes are over. You can end the session and generate the list."}
 function scanOpen(){if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){S.err="Camera scanning needs a camera and an https page. You can still tap students manually.";return render()}
 var o=document.createElement("div");o.id="scan";
-o.innerHTML='<div id="tmr"></div><video id="sv" playsinline muted></video><div id="sh"></div><div id="sm">Scan the barcode on the student ID card</div><div id="np" hidden><div id="npt"></div><input id="nn" placeholder="Student name" autocomplete="off"><select id="nc">'+CLS.map(function(x){return '<option value="'+x[0]+'"'+(x[0]===S.lc?' selected':'')+'>'+x[1]+'</option>'}).join("")+'</select><div class="row2"><button data-a="idadd">Add and mark present</button><button class="ghost" data-a="idskip">Skip</button></div></div><button data-a="scanx">Done</button>';
-document.body.appendChild(o);SC.seen={};SC.pause=false;SC.pend="";tickT();SC.tt=setInterval(tickT,1000);
+o.innerHTML='<div id="tmr"></div><video id="sv" playsinline muted></video><div id="sh"></div><div id="sm">Scan the student QR pass</div><div id="pv" hidden><div class="pvr"><img id="pvi" alt="Student photo"><div><b id="pvn"></b><div id="pvd"></div></div></div><div class="row2"><button data-a="pvok">Mark present</button><button class="ghost" data-a="pvno">Reject</button></div></div><button data-a="scanx">Done</button>';
+document.body.appendChild(o);SC.seen={};SC.pause=false;tickT();SC.tt=setInterval(tickT,1000);
 var blocked=function(){scanClose();S.err="Camera is blocked. Allow camera access for this page, and open it over https.";render()};
-var lib=function(){var go=function(){var v=document.getElementById("sv"),h=document.getElementById("sh");if(!v||!h)return;v.style.display="none";h.style.display="block";var F=Html5QrcodeSupportedFormats;SC.h5=new Html5Qrcode("sh");SC.h5.start({facingMode:"environment"},{fps:10,qrbox:{width:300,height:130},formatsToSupport:[F.QR_CODE,F.CODE_128,F.CODE_39,F.CODE_93,F.EAN_13,F.EAN_8,F.ITF,F.CODABAR,F.UPC_A,F.UPC_E]},function(t){if(!SC.pause)got(t)},function(){}).catch(blocked)};
+var lib=function(){var go=function(){var v=document.getElementById("sv"),h=document.getElementById("sh");if(!v||!h)return;v.style.display="none";h.style.display="block";var F=Html5QrcodeSupportedFormats;SC.h5=new Html5Qrcode("sh");SC.h5.start({facingMode:"environment"},{fps:10,qrbox:{width:250,height:250},formatsToSupport:[F.QR_CODE]},function(t){if(!SC.pause)got(t)},function(){}).catch(blocked)};
 if(window.Html5Qrcode)return go();var sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js";sc.onload=go;sc.onerror=function(){scanClose();S.err="Could not load the barcode scanner. Check your internet and try again, or tap students manually.";render()};document.head.appendChild(sc)};
 var nat=function(w){navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"},audio:false}).then(function(st){SC.st=st;var v=document.getElementById("sv"),det=new BarcodeDetector({formats:w});v.srcObject=st;v.play();
 SC.tm=setInterval(function(){if(SC.pause)return;det.detect(v).then(function(r){if(r&&r[0])got(r[0].rawValue)}).catch(function(){})},350)}).catch(blocked)};
-if(window.BarcodeDetector&&BarcodeDetector.getSupportedFormats){BarcodeDetector.getSupportedFormats().then(function(f){var w=SCF.filter(function(x){return f.indexOf(x)>-1});if(w.indexOf("code_128")>-1||w.indexOf("code_39")>-1)nat(w);else lib()}).catch(lib)}else lib()}
+if(window.BarcodeDetector&&BarcodeDetector.getSupportedFormats){BarcodeDetector.getSupportedFormats().then(function(f){var w=SCF.filter(function(x){return f.indexOf(x)>-1});if(w.indexOf("qr_code")>-1)nat(w);else lib()}).catch(lib)}else lib()}
 function scanClose(){clearInterval(SC.tm);clearInterval(SC.tt);if(SC.st)SC.st.getTracks().forEach(function(t){t.stop()});SC.st=null;if(SC.h5){try{SC.h5.stop().catch(function(){})}catch(e){}SC.h5=null}var o=document.getElementById("scan");if(o)o.remove();if(S.cur){save();render()}}
 function mark(i,now){var m=S.cur.members[i],dup=S.cur.present.some(function(x){return x.roll===m[1]});S.pu=JSON.stringify(S.cur.present);if(!dup)S.cur.present.push({name:m[0],roll:m[1],cls:m[2]||"",at:now});save();if(navigator.vibrate)navigator.vibrate(60);sm((dup?"Already marked: ":"Marked present: ")+m[0]+" ("+m[1]+") · "+S.cur.present.length+" present")}
-function idScan(raw){if(!S.cur)return;var roll=String(raw).trim().toUpperCase();if(!roll||roll.length>40)return sm("Could not read that card. Try again.");var now=Date.now();if(SC.seen[roll]&&now-SC.seen[roll]<3000)return;SC.seen[roll]=now;
-var i=S.cur.members.findIndex(function(m){return String(m[1]).toUpperCase()===roll});
-if(i<0){SC.pause=true;SC.pend=roll;var np=document.getElementById("np");if(np){np.hidden=false;document.getElementById("npt").textContent="New ID card: "+roll+". Enter the student name once. It will be remembered for next time.";var nn=document.getElementById("nn");nn.value="";nn.focus()}return}
-mark(i,now)}
-function idAdd(){var nn=document.getElementById("nn"),nc=document.getElementById("nc"),name=nn?nn.value.trim():"";if(!name){sm("Type the student name first");return}var roll=SC.pend,nm=[name,roll,nc.value];S.lc=nc.value;S.cur.members.push(nm);CM().push(nm);document.getElementById("np").hidden=true;SC.pend="";SC.pause=false;mark(S.cur.members.length-1,Date.now())}
-function idSkip(){SC.seen[SC.pend]=Date.now()+4000;SC.pend="";SC.pause=false;var np=document.getElementById("np");if(np)np.hidden=true;sm("Skipped. Scan the next card")}
-function got(raw){var p=String(raw).split("|");if(p[0]!=="CD1"||p.length<4)return idScan(String(raw));if(!S.cur)return;
+function nrm(x){return String(x).trim().toLowerCase().replace(/\s+/g," ")}
+function pass2(p){if(!S.cur||p.length<7)return;var roll=p[2].trim().toUpperCase(),now=Date.now();if(!roll||!/^[A-Za-z0-9+\/=]+$/.test(p[6]))return sm("That pass is damaged. Ask for a new one");
+if(SC.seen[roll]&&now-SC.seen[roll]<3000)return;SC.seen[roll]=now;
+if(nrm(p[4])!==nrm(S.cur.club))return sm("Wrong club. This pass is for: "+p[4]);
+var age=now-parseInt(p[5],36);if(!(age<300000))return sm("Pass expired. Ask the student to make a new pass");
+SC.pause=true;SC.pv={name:p[1],roll:roll,cls:p[3]};
+document.getElementById("pvi").src="data:image/jpeg;base64,"+p[6];document.getElementById("pvn").textContent=p[1];document.getElementById("pvd").textContent=roll+" · "+cl(p[3])[1]+" · "+p[4];
+document.getElementById("pv").hidden=false;sm("Check the photo against the student, then tap Mark present")}
+function pvOk(){var v=SC.pv;if(!v||!S.cur)return;var i=S.cur.members.findIndex(function(m){return String(m[1]).toUpperCase()===v.roll});if(i<0){var nm=[v.name,v.roll,v.cls];S.cur.members.push(nm);CM().push(nm);i=S.cur.members.length-1}
+document.getElementById("pv").hidden=true;SC.pv=null;SC.pause=false;mark(i,Date.now())}
+function pvNo(){var v=SC.pv;if(v)SC.seen[v.roll]=Date.now()+4000;SC.pv=null;SC.pause=false;document.getElementById("pv").hidden=true;sm("Rejected. Scan the next student")}
+function got(raw){var p=String(raw).split("|");if(p[0]==="CD2")return pass2(p);if(p[0]!=="CD1"||p.length<4)return sm("That is not a student pass. Ask the student to make a pass.");if(!S.cur)return;
 var name=p[1],roll=p[2].toUpperCase(),cls=p[3],now=Date.now();if(SC.seen[roll]&&now-SC.seen[roll]<3000)return;SC.seen[roll]=now;
 var i=S.cur.members.findIndex(function(m){return m[1]===roll});S.pu=JSON.stringify(S.cur.present);
 if(i<0){var nm=[name,roll,cls];S.cur.members.push(nm);CM().push(nm);i=S.cur.members.length-1}
@@ -160,7 +167,7 @@ sm((dup?"Already marked: ":"Marked present: ")+m[0]+" ("+roll+") · "+S.cur.pres
 function rowsHtml(c){var q=S.q.toLowerCase();return c.members.map(function(m,i){if(S.fl&&(m[2]||"")!==S.fl)return"";if(q&&(m[0]+" "+m[1]).toLowerCase().indexOf(q)<0)return"";var p=c.present.find(function(x){return x.roll===m[1]});
 return '<button class="stu'+(p?' on':'')+'" data-a="tog" data-i="'+i+'" aria-pressed="'+!!p+'">'+esc(m[0])+'<small>'+esc(m[1])+' · '+cl(m[2]||"")[2]+'</small><span class="tm">'+(p?'Present '+hm(p.at):'Tap to mark present')+'</span></button>'}).join("")}
 function tools(c){var k=S.fl,tm=c.members.filter(function(m){return!k||(m[2]||"")===k}),pn=tm.filter(function(m){return c.present.some(function(x){return x.roll===m[1]})}).length;
-return '<input id="q" placeholder="Search name or roll no." value="'+esc(S.q)+'" aria-label="Search students"><div class="qa"><button class="fp on" data-a="scan">Scan ID card</button><button class="fp" data-a="markall">Mark all present</button><button class="fp" data-a="clearall">Clear all</button><span class="mute">'+(k?cl(k)[2]+': ':'')+pn+' / '+tm.length+' present</span></div>'}
+return '<input id="q" placeholder="Search name or roll no." value="'+esc(S.q)+'" aria-label="Search students"><div class="qa"><button class="fp on" data-a="scan">Scan student pass</button><button class="fp" data-a="markall">Mark all present</button><button class="fp" data-a="clearall">Clear all</button><span class="mute">'+(k?cl(k)[2]+': ':'')+pn+' / '+tm.length+' present</span></div>'}
 function dock(c){var n=c.present.length,t=c.members.length;
 if(S.ask==="end")return '<div class="dock"><div class="dtx">Lock this list? <b>'+n+' present</b>, '+(t-n)+' absent. It can’t be edited afterwards.</div><div class="btns"><button data-a="end2">Yes, lock list</button><button class="ghost" data-a="cancel">Keep editing</button></div></div>';
 return '<div class="dock"><div class="dtx"><b>'+n+'</b> / '+t+' present<small>Auto-saved on this device</small></div><div class="btns"><button class="ghost" data-a="undo"'+(S.pu?'':' disabled')+'>Undo</button><button data-a="end"'+(n?'':' disabled')+'>End and list</button></div></div>'}
@@ -209,8 +216,8 @@ if(k>-1)S.cur.present.splice(k,1);else S.cur.present.push({name:m[0],roll:m[1],c
 else if(a==="add"){var an=g("an").value.trim(),ar=g("ar").value.trim().toUpperCase(),ac=g("ac").value;S.lc=ac;S.pu=JSON.stringify(S.cur.present);if(!an||!ar){S.err="Enter a name and roll number."}else if(S.cur.members.some(function(x){return x[1]===ar})){S.err="That roll number is already in the list."}else{var nm=[an,ar,ac];S.cur.members.push(nm);CM().push(nm);S.cur.present.push({name:an,roll:ar,cls:ac,at:Date.now()})}}
 else if(a==="scan"){scanOpen();return}
 else if(a==="scanx"){scanClose();return}
-else if(a==="idadd"){idAdd();return}
-else if(a==="idskip"){idSkip();return}
+else if(a==="pvok"){pvOk();return}
+else if(a==="pvno"){pvNo();return}
 else if(a==="flt"){S.fl=b.dataset.c}
 else if(a==="markall"){S.pu=JSON.stringify(S.cur.present);S.cur.members.forEach(function(m){if(S.fl&&(m[2]||"")!==S.fl)return;if(!S.cur.present.some(function(x){return x.roll===m[1]}))S.cur.present.push({name:m[0],roll:m[1],cls:m[2]||"",at:Date.now()})})}
 else if(a==="clearall"){S.pu=JSON.stringify(S.cur.present);S.cur.present=S.cur.present.filter(function(x){return S.fl&&(x.cls||"")!==S.fl})}
